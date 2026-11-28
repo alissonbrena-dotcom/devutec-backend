@@ -243,6 +243,25 @@ class QualityServiceTest {
     }
 
     @Test
+    void finalDelivery_linkHasToBeTheReviewedWeb() {
+        QualityService service = service();
+        pageSpeed.report = report(75, 95, 96, 100, true);
+        service.check(50L, 2L, "https://mi-pizzeria.vercel.app");
+
+        InvalidOperationException error = assertThrows(InvalidOperationException.class,
+                () -> service.ensurePassed(contract, finalStage, "https://otra-web.vercel.app"));
+        assertTrue(error.getMessage().contains("misma web que revisaste"));
+        // Mismo sitio escrito un poco distinto: pasa
+        assertDoesNotThrow(() -> service.ensurePassed(contract, finalStage, "https://WWW.mi-pizzeria.vercel.app/?utm=ig"));
+    }
+
+    @Test
+    void sameSite_ignoresSmallDifferences() {
+        assertTrue(QualityService.sameSite("https://mi-pizzeria.vercel.app", "http://www.Mi-Pizzeria.vercel.app/#carta"));
+        assertFalse(QualityService.sameSite("https://mi-pizzeria.vercel.app", "https://mi-pizzeria.vercel.app/otra"));
+    }
+
+    @Test
     void onlyTheFinalStageOfWebProjectsIsBlocked() {
         ContractStage development = stage(3L, 1, "Desarrollo", StageStatus.IN_PROGRESS);
         Contract other = new Contract();

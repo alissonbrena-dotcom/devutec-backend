@@ -186,6 +186,13 @@ public class QualityService {
     // Se llama al entregar: en la entrega final de un proyecto web, la última revisión tiene que haber pasado
     @Transactional(readOnly = true)
     public void ensurePassed(Contract contract, ContractStage stage) {
+        ensurePassed(contract, stage, null);
+    }
+
+    // Igual, pero además el link que se entrega tiene que ser el mismo que pasó la revisión
+    // (si no, se podría revisar una web que cumple y entregar otra)
+    @Transactional(readOnly = true)
+    public void ensurePassed(Contract contract, ContractStage stage, String deliveryLink) {
         if (!isRequired(contract, stage)) return;
         QualityCheck last = checkRepository.findFirstByStage_IdOrderByCreatedAtDesc(stage.getId()).orElse(null);
         String deadline = stage.getDueDate() == null ? "" : " antes del " + stage.getDueDate().format(DAY);
@@ -197,6 +204,27 @@ public class QualityService {
             throw new InvalidOperationException("Tu web todavía no cumple el estándar de calidad de DEVUTEC. "
                     + "Arregla lo pendiente y revísala de nuevo" + deadline + ".");
         }
+        if (deliveryLink != null && !sameSite(last.getUrl(), deliveryLink)) {
+            throw new InvalidOperationException("El link de la entrega final tiene que ser la misma web que revisaste ("
+                    + last.getUrl() + "). Si cambiaste de link, revísalo primero con «Revisar mi web».");
+        }
+    }
+
+    // Mismo sitio aunque cambie una mayúscula, el «www.», la barra final, el ?… o el #…
+    static boolean sameSite(String reviewed, String delivered) {
+        return normalize(reviewed).equals(normalize(delivered));
+    }
+
+    private static String normalize(String url) {
+        if (url == null) return "";
+        String u = url.trim().toLowerCase(java.util.Locale.ROOT);
+        int cut = u.indexOf('#');
+        if (cut >= 0) u = u.substring(0, cut);
+        cut = u.indexOf('?');
+        if (cut >= 0) u = u.substring(0, cut);
+        u = u.replaceFirst("^https?://", "").replaceFirst("^www\\.", "");
+        while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
+        return u;
     }
 
     boolean isRequired(Contract contract, ContractStage stage) {
