@@ -292,7 +292,7 @@ public class MetricsService {
         String ok = page + "?suscripcion=ok&session_id={CHECKOUT_SESSION_ID}";
         String cancel = page + "?suscripcion=cancelada";
         // Desde la segunda web con plan pagado del mismo cliente, el plan cuesta menos
-        MetricsStripeGateway.SubscriptionSession session = additionalSite(contract)
+        MetricsStripeGateway.SubscriptionSession session = additionalSite(contract, site)
                 ? stripe.createCheckout(contractId, plan, plan.additionalSitePrice(), plan.productName() + " (web adicional)", trialEnd, ok, cancel)
                 : stripe.createCheckout(contractId, plan, trialEnd, ok, cancel);
         return new MetricsSubscriptionDTOs.StartResponse(session.id(), session.url());
@@ -326,17 +326,21 @@ public class MetricsService {
         boolean requested = requested(contract);
         if (site == null) {
             return new MetricsResponseDTO(false, requested, isClient, CONSENT_TEXT, null, null, false, null, null, false, null,
-                    access(null, additionalSite(contract)), null, null);
+                    access(null, additionalSite(contract, null)), null, null);
         }
-        MetricsResponseDTO.Access access = access(site, additionalSite(contract));
+        MetricsResponseDTO.Access access = access(site, additionalSite(contract, site));
         boolean integrated = site.getFirstEventAt() != null;
         return new MetricsResponseDTO(true, requested, isClient, CONSENT_TEXT, site.getPublicKey(), site.getConsentedAt(),
                 integrated, site.getFirstEventAt(), site.getLastEventAt(), integrated && site.getTrialEndsAt() == null, site.getAllowedOrigin(),
                 access, access.locked() ? null : summary(site), integration(site, contract));
     }
 
-    // El cliente ya paga el plan de otra web: esta tiene el precio de web adicional
-    private boolean additionalSite(Contract contract) {
+    // Precio de web adicional: el cliente ya paga el plan de otra web. Si esta web ya tiene plan, solo cuenta como
+    // adicional si otra web empezó a pagar antes que ella (así la primera web pagada sigue mostrando su precio normal)
+    private boolean additionalSite(Contract contract, MetricsSite site) {
+        if (site != null && site.getPlan() != MetricsPlan.NONE && site.getPlanStartedAt() != null) {
+            return siteRepository.countOtherPaidSitesBefore(clientId(contract), contract.getId(), site.getPlanStartedAt()) > 0;
+        }
         return siteRepository.countOtherPaidSites(clientId(contract), contract.getId()) > 0;
     }
 

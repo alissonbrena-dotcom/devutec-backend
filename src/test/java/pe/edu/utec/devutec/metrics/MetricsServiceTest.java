@@ -375,6 +375,22 @@ class MetricsServiceTest {
     }
 
     @Test
+    void laPrimeraWebPagada_muestraSuPrecioNormalAunqueDespuesPagueOtra() {
+        when(currentUserService.getCurrentUser()).thenReturn(client);
+        MetricsSite site = site();
+        site.setPlan(MetricsPlan.BASIC);
+        site.setPlanStartedAt(NOW.minusDays(30));
+        when(siteRepository.findByContractId(5L)).thenReturn(Optional.of(site));
+        // La otra web empezó a pagar después: para esta no hay ninguna anterior
+        when(siteRepository.countOtherPaidSitesBefore(any(), eq(5L), eq(NOW.minusDays(30)))).thenReturn(0L);
+
+        MetricsResponseDTO response = service.get(5L);
+
+        assertEquals(false, response.access().additionalSiteDiscount());
+        assertEquals(new java.math.BigDecimal("19.00"), response.access().basicPrice());
+    }
+
+    @Test
     void preciosDeWebAdicional_sonUnos25PorcientoMenos() {
         assertEquals(new java.math.BigDecimal("19.00"), MetricsPlan.BASIC.priceFor(false));
         assertEquals(new java.math.BigDecimal("14.00"), MetricsPlan.BASIC.priceFor(true));
