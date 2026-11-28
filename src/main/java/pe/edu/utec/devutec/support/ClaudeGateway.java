@@ -6,6 +6,9 @@ import com.anthropic.core.JsonValue;
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.errors.RateLimitException;
+import com.anthropic.models.messages.CacheControlEphemeral;
+import com.anthropic.models.messages.TextBlockParam;
+import com.anthropic.models.messages.StructuredOutputConfig;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.Base64ImageSource;
@@ -63,12 +66,21 @@ public class ClaudeGateway implements AiGateway {
         return model.startsWith("claude-opus-5") || model.startsWith("claude-sonnet-5-5") || model.startsWith("claude-fable-5");
     }
 
+    // Las instrucciones se repiten en cada mensaje de la conversación: se guardan en caché para que
+    // el segundo mensaje en adelante empiece a responder antes (si son cortas, la API solo las ignora)
+    static List<TextBlockParam> cachedSystem(String instructions) {
+        return List.of(TextBlockParam.builder()
+                .text(instructions)
+                .cacheControl(CacheControlEphemeral.builder().build())
+                .build());
+    }
+
     @Override
     public String reply(String instructions, List<ChatTurnDTO> turns) {
         MessageCreateParams.Builder builder = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(2048L)
-                .system(instructions)
+                .systemOfTextBlockParams(cachedSystem(instructions))
                 // Respuestas cortas de ayuda: esfuerzo bajo, más rápido y más barato
                 .outputConfig(OutputConfig.builder().effort(chatEffort).build());
         for (ChatTurnDTO turn : mergeConsecutive(turns)) {
@@ -92,8 +104,9 @@ public class ClaudeGateway implements AiGateway {
         StructuredMessageCreateParams.Builder<T> builder = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(4096L)
-                .system(instructions)
-                .outputConfig(type);
+                .systemOfTextBlockParams(cachedSystem(instructions))
+                // Mismo esfuerzo bajo que el chat: Cuyi responde mucho más rápido
+                .outputConfig(StructuredOutputConfig.<T>builder().format(type).effort(chatEffort).build());
         for (ChatTurnDTO turn : mergeConsecutive(turns)) {
             if ("assistant".equals(turn.role())) builder.addAssistantMessage(turn.text());
             else builder.addUserMessage(turn.text());
@@ -125,7 +138,7 @@ public class ClaudeGateway implements AiGateway {
                 .model(model)
                 .maxTokens(1024L)
                 .system(instructions)
-                .outputConfig(type)
+                .outputConfig(StructuredOutputConfig.<T>builder().format(type).effort(chatEffort).build())
                 .addUserMessageOfContentBlockParams(blocks);
         if (fallbacks) {
             builder.putAdditionalHeader("anthropic-beta", FALLBACK_BETA)
