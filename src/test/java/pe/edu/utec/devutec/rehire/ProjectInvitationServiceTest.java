@@ -181,4 +181,24 @@ class ProjectInvitationServiceTest {
         assertEquals(1, list.size());
         assertEquals("Carta digital", list.getFirst().lastProjectTitle());
     }
+
+    @Test
+    void theInvitedStudentWithdraws_andItIsPublic() {
+        Project project = invited(LocalDateTime.now().plusHours(10));
+        service.beforeApply(project, sofia);
+        assertFalse(service.canSee(project, otro));
+
+        // ApplicationServiceImpl.withdraw llama a afterReject con el estudiante que se retira
+        service.afterReject(project, sofia);
+
+        assertEquals(InvitationStatus.DECLINED, service.status(project));
+        assertTrue(service.canSee(project, otro));
+    }
+
+    @Test
+    void anotherStudentWithdrawing_doesNotChangeTheInvitation() {
+        Project project = invited(LocalDateTime.now().minusHours(1));
+        service.afterReject(project, otro);
+        assertEquals(InvitationStatus.EXPIRED, service.status(project));
+    }
 }

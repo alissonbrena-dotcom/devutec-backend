@@ -103,7 +103,7 @@ public class ProjectInvitationService {
         if (project.getInviteAcceptedAt() == null) project.setInviteAcceptedAt(now());
     }
 
-    // Si el cliente rechaza la propuesta del invitado, el proyecto se abre para todos
+    // Si el cliente rechaza la propuesta del invitado, o el invitado retira su postulación, el proyecto se abre para todos
     public void afterReject(Project project, User student) {
         if (Objects.equals(project.getInvitedFreelancerUserId(), student.getId()) && project.getInviteDeclinedAt() == null) {
             project.setInviteDeclinedAt(now());

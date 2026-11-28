@@ -238,6 +238,8 @@ class ApplicationServiceImplTest {
 
         // Then
         verify(applicationRepository).delete(application);
+        // Si era una invitación de volver a contratar, el proyecto se abre para todos
+        verify(invitationService).afterReject(any(), any());
     }
 
     // TEST 10 - Otro freelancer no puede retirar una postulación ajena

@@ -132,6 +132,8 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = findApplication(id);
         ensureIsApplicant(application);
         ensureIsPending(application);
+        // Si era el estudiante invitado (volver a contratar) y se retira, el proyecto se abre para todos
+        invitationService.afterReject(application.getProject(), application.getFreelancer().getUser());
         applicationRepository.delete(application);
     }
 
