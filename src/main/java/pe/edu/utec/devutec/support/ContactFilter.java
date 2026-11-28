@@ -16,6 +16,10 @@ public final class ContactFilter {
             + "la garantía de DEVUTEC solo te protege dentro de la plataforma. Todo se coordina en DEVUTEC: "
             + "cuando haya contrato, los datos para la web se pasan en las notas del contrato.";
 
+    // En el chat del contrato: ya hay contrato, así que el motivo es que DEVUTEC no comparte celulares ni correos
+    public static final String CHAT_CONTACT_MESSAGE = "Por tu seguridad, no compartas celulares ni correos en el chat: "
+            + "todo se conversa dentro de DEVUTEC, así tu pago sigue protegido por la garantía.";
+
     public static final String LEAVE_MESSAGE = "No se pueden acordar pagos ni trabajos por fuera de DEVUTEC: si algo "
             + "sale mal, nadie podría protegerte ni devolverte tu dinero. Si alguien te lo pide, repórtalo.";
 
@@ -41,11 +45,11 @@ public final class ContactFilter {
             // Pagar por fuera: "te pago por Yape", "yapéame", "págame directo", "sin la comisión"
             Pattern.compile("\\b(?:yap[eé]ame|plin[eé]ame|te\\s+yapeo|te\\s+plineo|y[aá]peme|pl[ií]neme)\\b",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS),
-            Pattern.compile("\\b(?:te\\s+(?:pago|deposito|transfiero)|p[aá]game|"
+            Pattern.compile("\\b(?:te\\s+(?:pago|deposito|transfiero|cobro)|p[aá]game|c[oó]brame|"
                             + "te\\s+paso\\s+(?:la\\s+)?plata|te\\s+doy\\s+(?:la\\s+)?plata)\\b"
                             + ".{0,40}?\\b(?:yape|plin|transferencia|dep[oó]sito|efectivo|directo|aparte|por\\s+fuera|cuenta)\\b",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS),
-            Pattern.compile("\\b(?:sin|ahorrarnos|ahorrar|evitar|saltarnos)\\s+(?:la\\s+|el\\s+)?(?:comisi[oó]n|tarifa\\s+de\\s+devutec|plataforma)\\b",
+            Pattern.compile("\\b(?:sin|ahorrarnos|ahorrar|(?:nos\\s+)?ahorramos|evitar|evitamos|saltarnos|nos\\s+saltamos)\\s+(?:la\\s+|el\\s+)?(?:comisi[oó]n|tarifa\\s+de\\s+devutec|plataforma)\\b",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS),
             // "por fuera de la plataforma", "lo arreglamos por fuera", "sin DEVUTEC"
             Pattern.compile("\\b(?:fuera\\s+de\\s+(?:la\\s+)?(?:plataforma|devutec|app|p[aá]gina)|sin\\s+devutec|"

@@ -28,6 +28,12 @@ public class ContactGuard {
         if (ContactFilter.hasLeaveIntent(text)) block(author, place, text, ContactFilter.LEAVE_MESSAGE);
     }
 
+    // Chat del contrato: ni datos de contacto (DEVUTEC no comparte celulares) ni intención de salirse
+    public void checkInChat(User author, String place, String text) {
+        if (ContactFilter.hasLeaveIntent(text)) block(author, place, text, ContactFilter.LEAVE_MESSAGE);
+        if (ContactFilter.hasContactData(text)) block(author, place, text, ContactFilter.CHAT_CONTACT_MESSAGE);
+    }
+
     private void block(User author, String place, String text, String message) {
         reportService.recordBlocked(author, place, text);
         throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, message);
