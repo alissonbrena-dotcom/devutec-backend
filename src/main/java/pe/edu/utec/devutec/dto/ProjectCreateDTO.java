@@ -50,9 +50,12 @@ public class ProjectCreateDTO {
     // true si el cliente quiere métricas DEVUTEC de su web (asistente o casilla del formulario). null = no
     private Boolean metricsRequested;
 
+    // «Volver a contratar»: estudiante con el que ya terminó un proyecto (tiene 48 horas de exclusividad)
+    private Long invitedFreelancerUserId;
+
     // Constructor sin los campos del asistente (los proyectos creados a mano no los tienen)
     public ProjectCreateDTO(String title, String description, BigDecimal budget, LocalDate deadline,
                             String location, Set<Long> skillIds) {
-        this(title, description, budget, deadline, location, skillIds, null, null, null);
+        this(title, description, budget, deadline, location, skillIds, null, null, null, null);
     }
 }

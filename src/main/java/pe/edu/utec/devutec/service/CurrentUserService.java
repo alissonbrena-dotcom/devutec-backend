@@ -16,4 +16,10 @@ public class CurrentUserService {
         }
         return user;
     }
+
+    // Igual, pero null si no hay sesión (para lo que también puede ver un visitante)
+    public User getCurrentUserOrNull() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof User user ? user : null;
+    }
 }

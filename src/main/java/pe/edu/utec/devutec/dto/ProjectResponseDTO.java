@@ -33,4 +33,10 @@ public class ProjectResponseDTO {
     private SocialLinksDTO clientLinks;
     // El cliente pidió métricas DEVUTEC: el estudiante lo ve antes de postular ("Incluye métricas DEVUTEC")
     private boolean metricsRequested;
+
+    // «Volver a contratar»: a quién se invitó, hasta cuándo es exclusivo y en qué quedó (null si no hay invitación)
+    private Long invitedFreelancerUserId;
+    private String invitedFreelancerName;
+    private LocalDateTime inviteExpiresAt;
+    private String invitationStatus;
 }

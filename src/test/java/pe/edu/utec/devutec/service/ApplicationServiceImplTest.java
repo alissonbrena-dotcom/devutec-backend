@@ -63,6 +63,15 @@ class ApplicationServiceImplTest {
     @Mock
     private ContactGuard contactGuard;
 
+    @Mock
+    private pe.edu.utec.devutec.rehire.ProjectInvitationService invitationService;
+
+    @BeforeEach
+    void invitacionesVisibles() {
+        // Sin invitaciones de por medio: todos los proyectos se ven
+        lenient().when(invitationService.canSee(any(), any())).thenReturn(true);
+    }
+
     @InjectMocks
     private ApplicationServiceImpl applicationService;
 

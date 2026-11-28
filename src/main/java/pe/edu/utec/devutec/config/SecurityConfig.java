@@ -92,6 +92,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*/avatar").permitAll()
                         // Métricas que manda la web del cliente (eventos anónimos, sin sesión)
                         .requestMatchers(HttpMethod.POST, "/api/v1/collect").permitAll()
+                        // Certificados de trabajo: cualquiera los verifica con su código
+                        .requestMatchers(HttpMethod.GET, "/api/v1/certificates/*").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

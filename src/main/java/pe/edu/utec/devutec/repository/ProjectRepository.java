@@ -8,4 +8,6 @@ import pe.edu.utec.devutec.model.Project;
 
 public interface ProjectRepository extends JpaRepository<Project, Long>, JpaSpecificationExecutor<Project> {
     Page<Project> findByClientId(Long clientId, Pageable pageable);
+
+    java.util.List<Project> findByInvitedFreelancerUserIdAndStatus(Long invitedFreelancerUserId, pe.edu.utec.devutec.model.ProjectStatus status);
 }

@@ -9,6 +9,8 @@ import java.util.List;
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
     boolean existsByProjectIdAndFreelancerId(Long projectId, Long freelancerId);
 
+    boolean existsByProjectIdAndFreelancer_User_Id(Long projectId, Long userId);
+
     List<Application> findByProjectId(Long projectId);
 
     List<Application> findByFreelancerId(Long freelancerId);
