@@ -29,9 +29,10 @@ public class ContactGuard {
     }
 
     // Chat del contrato: ni datos de contacto (DEVUTEC no comparte celulares) ni intención de salirse
+    // Primero los datos de contacto: «Mi cel es 987654321» también suena a «salirse», pero el motivo correcto es el celular
     public void checkInChat(User author, String place, String text) {
-        if (ContactFilter.hasLeaveIntent(text)) block(author, place, text, ContactFilter.LEAVE_MESSAGE);
         if (ContactFilter.hasContactData(text)) block(author, place, text, ContactFilter.CHAT_CONTACT_MESSAGE);
+        if (ContactFilter.hasLeaveIntent(text)) block(author, place, text, ContactFilter.LEAVE_MESSAGE);
     }
 
     private void block(User author, String place, String text, String message) {
