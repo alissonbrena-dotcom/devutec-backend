@@ -354,6 +354,11 @@ DEMO_PASSWORD='UnaContraseña1!' node scripts/cargar-demo.mjs   # contraseña de
 | `STRIPE_REQUIRE_PAYMENT` | `true`: el cliente debe pagar con tarjeta antes de confirmar la entrega | `false` (en producción está en `true`) |
 | `GEMINI_API_KEY` | Clave de Google AI Studio para el asistente Cuyi | Sin valor: el chat responde 503 y el front muestra las preguntas frecuentes |
 | `GEMINI_MODEL`, `SUPPORT_CHAT_DAILY_LIMIT` | Modelo de Gemini y preguntas por persona al día | `gemini-3.5-flash-lite` y 30 |
+| `AMPLITUDE_API_KEY`, `AMPLITUDE_SECRET_KEY` | Claves del proyecto de Amplitude para las métricas de las webs (la secreta solo se usa para leer el reporte Pro) | Sin valor: el panel básico funciona con los contadores propios y el reporte Pro no está disponible |
+| `PAGESPEED_API_KEY` | Clave de Google PageSpeed Insights para el estándar de calidad de las webs | Sin valor: usa el límite gratis sin clave |
+| `QUALITY_ENABLED` | `false` apaga la revisión de calidad obligatoria en la entrega final (por ejemplo, para cargar datos de demo) | `true` |
+| `REQUIRE_STUDENT_EMAIL` | `false` deja registrar estudiantes sin correo universitario (por ejemplo, para cargar datos de demo) | `true` |
+| `SECOND_PAYMENT_TERM` | Plazo del pago 2 en formato ISO-8601 (por ejemplo `PT2M` para la demo). Si está vacío se usan `SECOND_PAYMENT_DAYS` días | Vacío (7 días) |
 
 Las claves reales viven solo en el servidor (`/etc/devutec.env`); la plantilla está en [`deploy/devutec.env.example`](deploy/devutec.env.example).
 
@@ -374,6 +379,8 @@ Todos bajo `/api/v1`. Salvo los públicos, requieren el header `Authorization: B
 | Reviews | `POST`, `GET /contracts/{id}/reviews` · `GET /users/{id}/reviews` (paginado, `minRating`) | Participantes · Público |
 | Payments | `GET /payments`, `GET /payments/{id}` | ADMIN |
 | Ayuda (Cuyi) | `POST /support/chat` | Autenticado |
+| Métricas de la web | `POST /collect` · `GET`, `POST`, `DELETE /contracts/{id}/metrics`, `GET /contracts/{id}/metrics/advanced`, `POST /contracts/{id}/metrics/subscription`, `/subscription/confirm` | Público (con la llave `dv_...`) · Participantes, el CLIENT activa, desactiva y paga |
+| Mensajes del contrato | `GET`, `POST /contracts/{id}/messages`, `GET /contracts/{id}/messages/unread` | Participantes |
 
 **Detalles de los endpoints de la fase 2:**
 
@@ -385,6 +392,8 @@ Todos bajo `/api/v1`. Salvo los públicos, requieren el header `Authorization: B
 - **Pago con tarjeta (Stripe, modo prueba).** `POST /contracts/{id}/checkout` crea una página de pago de Stripe Checkout por el monto del contrato (en soles) y devuelve `sessionId` y `checkoutUrl`. Al pagar, Stripe vuelve a `/contracts/{id}?pago=ok&session_id=...` del frontend, que llama a `POST /contracts/{id}/checkout/confirm` con `{ "sessionId": "..." }`. Desde la app, el cuerpo opcional `{ "appReturnUrl": "devutec://contracts/{id}" }` (o `exp://...` en Expo Go) hace que Stripe vuelva a la página pública `/pago-listo` de la web, que abre la app con ese link; la app confirma el pago al abrirse. Solo se aceptan links `devutec://`, `exp://` o `exps://`. El backend le pregunta a Stripe si la sesión está pagada y es de ese contrato, y recién ahí guarda la referencia del pago; los contratos devuelven `paidWithCard: true`. El pago sigue retenido (`HELD`) hasta que el cliente confirma la entrega. Para probar se usa la tarjeta `4242 4242 4242 4242`, cualquier fecha futura y cualquier CVC. La clave secreta (`STRIPE_SECRET_KEY`) vive solo en el servidor; sin ella, estas rutas responden 503. El monto mínimo es S/ 2.00 (límite de Stripe). Si se cancela un contrato pagado con tarjeta, se pide el reembolso a Stripe. Con `STRIPE_REQUIRE_PAYMENT=true` (activado en producción), el cliente tiene que pagar con tarjeta antes de poder confirmar la entrega. Las llamadas a Stripe se cortan si no responden en 20 segundos.
 - **Inicio de sesión con Google.** `POST /auth/google` recibe el *ID token* que Google entrega a la web o a la app; el backend verifica su firma y que su audiencia sea uno de `GOOGLE_CLIENT_IDS`, y devuelve los mismos tokens JWT que el login normal (si la cuenta es nueva, pide el rol). `POST /auth/google/confirm` comprueba que la cuenta de Google sea la de la sesión, para confirmar acciones importantes como liberar un pago.
 - **Asistente Cuyi.** `POST /support/chat` recibe la conversación y responde con Google Gemini, usando como guía las preguntas frecuentes de `support/devutec-faq.md`. La clave de Gemini vive solo en el servidor, nunca en la web ni en la app. Cada persona tiene un límite de preguntas por día.
+
+- **Métricas de la web (opcionales para el cliente).** El cliente acepta un aviso (Ley 29733) y se crea una llave pública `dv_...` para su web. El estudiante pega el script `metricas.js` (o manda `POST /collect` desde una app) y cada visitante decide con un aviso si acepta ser contado. `POST /collect` recibe un JSON como `text/plain` (sin preflight de CORS), siempre responde 204 y no guarda IP ni datos personales; tiene un límite de 120 eventos por minuto por llave. Los datos se cuentan por día en la base (panel básico) y también se mandan a Amplitude, desde donde se lee el reporte Pro. El dominio queda fijado con el primer dato real; `localhost`, las vistas previas de Vercel y la página de ejemplo cuentan como prueba. La prueba gratis de 3 meses empieza con el primer dato real; después el plan Básico (S/ 19) o Pro (S/ 39) se cobra con una suscripción mensual de Stripe en modo prueba, con descuento desde la segunda web pagada. Si el cliente pidió y activó métricas, la entrega final no se puede hacer hasta que llegue al menos un dato.
 
 La documentación completa, con descripciones y ejemplos de cada respuesta, está en la colección [`postman_collection.json`](postman_collection.json). Ejecutando las carpetas en orden se recorre el flujo completo del negocio.
 

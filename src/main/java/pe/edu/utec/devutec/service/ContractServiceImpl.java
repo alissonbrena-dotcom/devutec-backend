@@ -130,7 +130,7 @@ public class ContractServiceImpl implements ContractService {
             metricsService.checkFinalDelivery(contract);
         }
         // Entrega final de un proyecto web: la web tiene que pasar el estándar de calidad de DEVUTEC
-        current.ifPresent(stage -> qualityService.ensurePassed(contract, stage));
+        current.ifPresent(stage -> qualityService.ensurePassed(contract, stage, link));
         current.ifPresent(stage -> {
             stage.setStatus(StageStatus.DELIVERED);
             stage.setDeliveredAt(now);
