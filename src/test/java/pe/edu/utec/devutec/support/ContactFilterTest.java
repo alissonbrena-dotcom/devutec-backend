@@ -25,7 +25,9 @@ class ContactFilterTest {
             "yapéame el resto",
             "mejor págame directo",
             "así lo hacemos sin la comisión",
-            "lo arreglamos por fuera"
+            "lo arreglamos por fuera",
+            "Si quieres te cobro por Yape directo y nos ahorramos la comisión",
+            "así nos ahorramos la comisión"
     })
     void detectaDatosDeContactoYPedidosDeSalir(String text) {
         assertTrue(ContactFilter.hasContact(text), text);
@@ -41,7 +43,8 @@ class ContactFilterTest {
             "Atendemos de 9 a 18 horas",
             "Quiero que mis clientes puedan pagar con Yape o Plin en la web",
             "El letrero por fuera del local es rojo",
-            "Te pago la segunda parte cuando apruebe el diseño"
+            "Te pago la segunda parte cuando apruebe el diseño",
+            "Te cobro la siguiente etapa cuando la apruebes en DEVUTEC"
     })
     void dejaPasarTextosNormalesDelProyecto(String text) {
         assertFalse(ContactFilter.hasContact(text), text);
