@@ -12,6 +12,9 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
     List<Contract> findByApplication_Freelancer_User_Id(Long userId);
 
+    // Proyectos en curso de un estudiante (para mostrar si está disponible)
+    long countByApplication_Freelancer_User_IdAndStatusIn(Long userId, java.util.Collection<ContractStatus> statuses);
+
     List<Contract> findByApplication_Project_ClientId(Long clientId);
     boolean existsByApplication_Project_Id(Long projectId);
     // El estudiante contratado para el proyecto: puede descargar los archivos que subió el cliente

@@ -28,4 +28,6 @@ public class FreelancerProfileResponseDTO {
     // Verificaciones: se registró con correo universitario (.edu.pe) y el admin aprobó su carnet
     private Boolean universityEmail;
     private Boolean carnetVerified;
+    // Proyectos que tiene en curso ahora (0 = disponible)
+    private Long activeProjects;
 }
