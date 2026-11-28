@@ -7,6 +7,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.time.LocalDateTime;
 
 @AllArgsConstructor
@@ -28,4 +29,6 @@ public class ApplicationResponseDTO {
     // Presupuesto y fecha límite del proyecto, para comparar la contraoferta
     private BigDecimal projectBudget;
     private LocalDate projectDeadline;
+    // Reparto del pago por etapas que propuso el estudiante (Descubrimiento, Diseño, Desarrollo, Entrega final)
+    private List<Integer> stagePercents;
 }

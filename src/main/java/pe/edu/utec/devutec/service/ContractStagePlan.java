@@ -4,6 +4,9 @@ import pe.edu.utec.devutec.model.contract.Contract;
 import pe.edu.utec.devutec.model.contract.ContractStage;
 import pe.edu.utec.devutec.model.contract.StageStatus;
 
+import org.springframework.http.HttpStatus;
+import pe.edu.utec.devutec.exceptions.ApiException;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -33,6 +36,48 @@ public final class ContractStagePlan {
     static final StageTemplate SINGLE_STAGE = new StageTemplate("Trabajo completo", 100, 1);
 
     private ContractStagePlan() {
+    }
+
+    // Mínimo de cada etapa cuando el estudiante propone el reparto
+    public static final int MIN_STAGE_PERCENT = 5;
+    public static final int PART_ONE_PERCENT = 40;
+    public static final int PART_TWO_PERCENT = 50;
+
+    // Reparto que propone el estudiante: 4 números (Descubrimiento, Diseño, Desarrollo, Entrega final).
+    // Cada parte del pago queda igual: Descubrimiento + Diseño = 40 (más la bolsa de 10 = pago 1 del 50 %) y
+    // Desarrollo + Entrega final = 50 (pago 2). Devuelve el texto para guardar o null si usa el estándar.
+    public static String validateProposal(List<Integer> percents) {
+        if (percents == null || percents.isEmpty()) return null;
+        if (percents.size() != 4 || percents.stream().anyMatch(p -> p == null || p < MIN_STAGE_PERCENT)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cada etapa tiene que valer al menos " + MIN_STAGE_PERCENT + " %");
+        }
+        if (percents.get(0) + percents.get(1) != PART_ONE_PERCENT || percents.get(2) + percents.get(3) != PART_TWO_PERCENT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Descubrimiento y Diseño tienen que sumar 40 %, y Desarrollo y Entrega final 50 %");
+        }
+        List<Integer> standard = DEFAULT_STAGES.stream().map(StageTemplate::percentage).toList();
+        return percents.equals(standard) ? null
+                : percents.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+    }
+
+    // Porcentajes guardados ("10,30,40,10") o el estándar si no hay
+    public static List<Integer> percentsOf(String saved) {
+        if (saved == null || saved.isBlank()) {
+            return DEFAULT_STAGES.stream().map(StageTemplate::percentage).toList();
+        }
+        return java.util.Arrays.stream(saved.split(",")).map(String::trim).map(Integer::valueOf).toList();
+    }
+
+    // Crea las etapas con el reparto acordado (los nombres y la parte del pago no cambian)
+    public static void addStages(Contract contract, BigDecimal price, LocalDate deadline, List<Integer> percents) {
+        List<StageTemplate> templates = new java.util.ArrayList<>();
+        for (int i = 0; i < DEFAULT_STAGES.size(); i++) {
+            StageTemplate base = DEFAULT_STAGES.get(i);
+            int percent = percents != null && percents.size() == DEFAULT_STAGES.size() ? percents.get(i) : base.percentage();
+            templates.add(new StageTemplate(base.name(), percent, base.paymentPart()));
+        }
+        addStages(contract, templates, price, LocalDate.now(), deadline);
+        contract.getStages().get(0).setStatus(StageStatus.IN_PROGRESS);
     }
 
     // Crea las etapas de un contrato nuevo. Los montos salen del precio aceptado y las fechas se reparten

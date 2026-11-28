@@ -12,6 +12,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Getter
 @Setter
@@ -33,6 +34,16 @@ public class ApplicationRequestDTO {
     // Contraoferta de plazo (opcional): si no se manda, se usa la fecha límite del proyecto
     @FutureOrPresent(message = "El plazo propuesto no puede ser una fecha pasada")
     private LocalDate proposedDeadline;
+
+    // Reparto del pago por etapas que propone el estudiante (opcional): Descubrimiento, Diseño, Desarrollo y
+    // Entrega final. Descubrimiento + Diseño suman 40 y Desarrollo + Entrega final suman 50 (cada parte del pago
+    // sigue siendo 50 % con la bolsa de 10 %). Si no se manda, se usa 10/30/40/10.
+    @Size(min = 4, max = 4, message = "El reparto tiene que tener las 4 etapas")
+    private List<Integer> stagePercents;
+
+    public ApplicationRequestDTO(Long projectId, String message, BigDecimal proposedPrice, LocalDate proposedDeadline) {
+        this(projectId, message, proposedPrice, proposedDeadline, null);
+    }
 
     // Postulación sin contraoferta de plazo
     public ApplicationRequestDTO(Long projectId, String message, BigDecimal proposedPrice) {
