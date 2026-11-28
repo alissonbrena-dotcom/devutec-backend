@@ -47,6 +47,10 @@ public class Application {
     @Column(name = "proposed_deadline")
     private LocalDate proposedDeadline;
 
+    // Reparto del pago por etapas que propuso el estudiante, como "10,30,40,10". null = el reparto estándar.
+    @Column(name = "stage_percents", length = 20)
+    private String stagePercents;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AppStatus status;

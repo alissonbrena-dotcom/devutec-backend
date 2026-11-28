@@ -56,6 +56,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         application.setMessage(dto.getMessage());
         application.setProposedPrice(dto.getProposedPrice());
         application.setProposedDeadline(dto.getProposedDeadline());
+        application.setStagePercents(ContractStagePlan.validateProposal(dto.getStagePercents()));
         Application saved = applicationRepository.save(application);
 
         eventPublisher.publishEvent(new ApplicationCreatedEvent(

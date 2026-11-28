@@ -69,7 +69,9 @@ public class ContractServiceImpl implements ContractService {
         LocalDate deadline = application.getProposedDeadline() != null
                 ? application.getProposedDeadline()
                 : application.getProject().getDeadline();
-        ContractStagePlan.addDefaultStages(contract, application.getProposedPrice(), deadline);
+        // El reparto por etapas es el que propuso el estudiante al postular (o el estándar 10/30/40/10)
+        ContractStagePlan.addStages(contract, application.getProposedPrice(), deadline,
+                ContractStagePlan.percentsOf(application.getStagePercents()));
         // save asigna el id al mismo objeto, así que contract.getId() ya sirve para el link del correo
         contractRepository.save(contract);
         // Plan de pago en dos partes (50 % al aceptar, 50 % al aprobar el Diseño)
