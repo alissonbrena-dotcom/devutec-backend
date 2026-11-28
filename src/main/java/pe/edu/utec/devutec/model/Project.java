@@ -76,6 +76,19 @@ public class Project {
     @Column(name = "metrics_requested")
     private Boolean metricsRequested = false;
 
+    // «Volver a contratar»: estudiante invitado y su ventana de 48 horas de exclusividad (ProjectInvitationService)
+    @Column(name = "invited_freelancer_user_id")
+    private Long invitedFreelancerUserId;
+
+    @Column(name = "invite_expires_at")
+    private LocalDateTime inviteExpiresAt;
+
+    @Column(name = "invite_accepted_at")
+    private LocalDateTime inviteAcceptedAt;
+
+    @Column(name = "invite_declined_at")
+    private LocalDateTime inviteDeclinedAt;
+
     // Al eliminar un proyecto se eliminan sus postulaciones; ProjectServiceImpl solo lo permite si está OPEN y sin contratos
     @OneToMany(mappedBy = "project", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<Application> applications = new ArrayList<>();

@@ -46,6 +46,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final ContactGuard contactGuard;
     private final UserRepository userRepository;
     private final FuncionalidadReferenciaRepository funcionalidadReferenciaRepository;
+    private final pe.edu.utec.devutec.rehire.ProjectInvitationService invitationService;
 
     @Override
     public ProjectResponseDTO create(ProjectCreateDTO dto) {
@@ -66,14 +67,20 @@ public class ProjectServiceImpl implements ProjectService {
         project.setCategory(dto.getCategory());
         project.setFeatures(resolveFeatures(dto.getFeatures()));
         project.setMetricsRequested(Boolean.TRUE.equals(dto.getMetricsRequested()));
+        // Volver a contratar: 48 horas solo para el estudiante invitado (y su correo)
+        invitationService.prepare(project, client, dto.getInvitedFreelancerUserId());
 
         Project saved = projectRepository.save(project);
+        invitationService.notifyInvited(saved, client);
         return toResponseDTO(saved, client);
     }
 
     @Override
     public PageResponseDTO<ProjectResponseDTO> findAll(ProjectFilterDTO filters, Pageable pageable) {
-        Page<Project> projects = projectRepository.findAll(ProjectSpecifications.withFilters(filters), pageable);
+        // Las invitaciones en sus 48 horas no aparecen en Explorar (salvo para el invitado)
+        User viewer = currentUserService.getCurrentUserOrNull();
+        Page<Project> projects = projectRepository.findAll(ProjectSpecifications.withFilters(filters)
+                .and(ProjectSpecifications.visibleTo(viewer == null ? null : viewer.getId(), java.time.LocalDateTime.now())), pageable);
         Map<Long, User> clients = clientsOf(projects.getContent());
         return PageResponseDTO.from(projects.map(project -> toResponseDTO(project, clients.get(project.getClientId()))));
     }
@@ -90,6 +97,10 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ProjectResponseDTO findById(Long id) {
         Project project = findEntityById(id);
+        // Invitación privada en sus 48 horas: para los demás es como si no existiera
+        if (!invitationService.canSee(project, currentUserService.getCurrentUserOrNull())) {
+            throw new ResourceNotFoundException("Proyecto no encontrado con id: " + id);
+        }
         return toResponseDTO(project, findClient(project));
     }
 
@@ -205,7 +216,12 @@ public class ProjectServiceImpl implements ProjectService {
                 client != null ? client.getNombre() : null,
                 client != null ? client.getFechaRegistro() : null,
                 client != null ? SocialLinksDTO.of(client) : null,
-                Boolean.TRUE.equals(project.getMetricsRequested())
+                Boolean.TRUE.equals(project.getMetricsRequested()),
+                project.getInvitedFreelancerUserId(),
+                project.getInvitedFreelancerUserId() == null ? null
+                        : userRepository.findById(project.getInvitedFreelancerUserId()).map(User::getNombre).orElse(null),
+                project.getInviteExpiresAt(),
+                project.getInvitedFreelancerUserId() == null ? null : invitationService.status(project).name()
         );
     }
 }

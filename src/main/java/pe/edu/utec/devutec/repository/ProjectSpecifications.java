@@ -50,4 +50,16 @@ public final class ProjectSpecifications {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
+
+    // Invitaciones de «volver a contratar» en su exclusividad (48 horas sin respuesta, o aceptada): solo las ve el invitado
+    public static Specification<Project> visibleTo(Long viewerId, java.time.LocalDateTime now) {
+        return (root, query, cb) -> {
+            Predicate noInvitation = cb.isNull(root.get("invitedFreelancerUserId"));
+            Predicate declined = cb.isNotNull(root.get("inviteDeclinedAt"));
+            Predicate expiredWithoutAnswer = cb.and(cb.isNull(root.get("inviteAcceptedAt")),
+                    cb.lessThanOrEqualTo(root.<java.time.LocalDateTime>get("inviteExpiresAt"), now));
+            Predicate open = cb.or(noInvitation, declined, expiredWithoutAnswer);
+            return viewerId == null ? open : cb.or(open, cb.equal(root.get("invitedFreelancerUserId"), viewerId));
+        };
+    }
 }

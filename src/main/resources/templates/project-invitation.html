@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Al estudiante cuando un cliente lo invita a un proyecto nuevo (volver a contratar). Variables: studentName, clientName, projectTitle, expiresAt, appUrl, actionUrl -->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{email-layout :: layout(${clientName + ' quiere volver a trabajar contigo'}, 'Tienes 48 horas para postular antes de que el proyecto se haga público.', 'cuyi-saluda.png', 'Cuyi, la mascota de DEVUTEC, saludando', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+<th:block th:replace="~{email-layout :: mailTitle('Te quieren', 'de vuelta.')}"></th:block>
+<tr><td><p style="margin:0;font-family:Geist, Helvetica, Arial, sans-serif;font-size:15px;line-height:24px;color:#6f6d67;text-align:center">Hola, <th:block th:text="${studentName}">Sofía</th:block>. <strong th:text="${clientName}" style="color:#0e0e0c;font-weight:600">Pizzería Don Mario</strong> quedó feliz con tu trabajo y te invitó a un proyecto nuevo. Por <strong style="color:#0e0e0c;font-weight:600">48 horas</strong> es solo para ti: si no postulas a tiempo, se hace público.</p></td></tr>
+<th:block th:replace="~{email-layout :: mailSpace(28)}"></th:block>
+<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid #e4e0d8;border-radius:14px">
+<tr th:replace="~{email-layout :: mailDetail('Proyecto', ${projectTitle}, true)}"></tr>
+<tr th:replace="~{email-layout :: mailDetail('Cliente', ${clientName}, false)}"></tr>
+<tr><td style="border-top:1px solid #e4e0d8;padding:14px 18px;font-family:Geist, Helvetica, Arial, sans-serif;font-size:11px;line-height:16px;letter-spacing:.08em;text-transform:uppercase;color:#6f6d67;text-align:left">Postula antes del</td><td style="border-top:1px solid #e4e0d8;padding:14px 18px;font-family:Geist, Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;font-weight:600;color:#b7791f;text-align:right" th:text="${expiresAt}">viernes 5 de diciembre, 6:30 p. m.</td></tr>
+</table></td></tr>
+<th:block th:replace="~{email-layout :: mailButton('Ver el proyecto')}"></th:block>
+</th:block>
+</body>
+</html>
