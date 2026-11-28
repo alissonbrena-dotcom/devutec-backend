@@ -38,6 +38,12 @@ public class MetricsStripeGateway {
     // trialEndEpochSeconds: hasta cuándo no se cobra (el final de los 3 meses gratis), o null para cobrar desde hoy
     public SubscriptionSession createCheckout(Long contractId, MetricsPlan plan, Long trialEndEpochSeconds,
                                               String successUrl, String cancelUrl) {
+        return createCheckout(contractId, plan, plan.monthlyPrice(), plan.productName(), trialEndEpochSeconds, successUrl, cancelUrl);
+    }
+
+    // Con otro precio: el de web adicional (descuento desde la segunda web con plan)
+    public SubscriptionSession createCheckout(Long contractId, MetricsPlan plan, java.math.BigDecimal monthlyPrice, String productName,
+                                              Long trialEndEpochSeconds, String successUrl, String cancelUrl) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("mode", "subscription");
         form.add("client_reference_id", String.valueOf(contractId));
@@ -45,9 +51,9 @@ public class MetricsStripeGateway {
         form.add("metadata[plan]", plan.name());
         form.add("line_items[0][quantity]", "1");
         form.add("line_items[0][price_data][currency]", "pen");
-        form.add("line_items[0][price_data][unit_amount]", String.valueOf(plan.monthlyPrice().movePointRight(2).longValueExact()));
+        form.add("line_items[0][price_data][unit_amount]", String.valueOf(monthlyPrice.setScale(2).movePointRight(2).longValueExact()));
         form.add("line_items[0][price_data][recurring][interval]", "month");
-        form.add("line_items[0][price_data][product_data][name]", plan.productName());
+        form.add("line_items[0][price_data][product_data][name]", productName);
         if (trialEndEpochSeconds != null) {
             form.add("subscription_data[trial_end]", String.valueOf(trialEndEpochSeconds));
         }
