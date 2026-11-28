@@ -289,8 +289,12 @@ public class MetricsService {
             trialEnd = site.getTrialEndsAt().atZone(clock.getZone()).toEpochSecond();
         }
         String page = frontendUrl + "/contracts/" + contractId + "/metricas";
-        MetricsStripeGateway.SubscriptionSession session = stripe.createCheckout(contractId, plan, trialEnd,
-                page + "?suscripcion=ok&session_id={CHECKOUT_SESSION_ID}", page + "?suscripcion=cancelada");
+        String ok = page + "?suscripcion=ok&session_id={CHECKOUT_SESSION_ID}";
+        String cancel = page + "?suscripcion=cancelada";
+        // Desde la segunda web con plan pagado del mismo cliente, el plan cuesta menos
+        MetricsStripeGateway.SubscriptionSession session = additionalSite(contract)
+                ? stripe.createCheckout(contractId, plan, plan.additionalSitePrice(), plan.productName() + " (web adicional)", trialEnd, ok, cancel)
+                : stripe.createCheckout(contractId, plan, trialEnd, ok, cancel);
         return new MetricsSubscriptionDTOs.StartResponse(session.id(), session.url());
     }
 
@@ -322,22 +326,28 @@ public class MetricsService {
         boolean requested = requested(contract);
         if (site == null) {
             return new MetricsResponseDTO(false, requested, isClient, CONSENT_TEXT, null, null, false, null, null, false, null,
-                    access(null), null, null);
+                    access(null, additionalSite(contract)), null, null);
         }
-        MetricsResponseDTO.Access access = access(site);
+        MetricsResponseDTO.Access access = access(site, additionalSite(contract));
         boolean integrated = site.getFirstEventAt() != null;
         return new MetricsResponseDTO(true, requested, isClient, CONSENT_TEXT, site.getPublicKey(), site.getConsentedAt(),
                 integrated, site.getFirstEventAt(), site.getLastEventAt(), integrated && site.getTrialEndsAt() == null, site.getAllowedOrigin(),
                 access, access.locked() ? null : summary(site), integration(site, contract));
     }
 
-    private MetricsResponseDTO.Access access(MetricsSite site) {
+    // El cliente ya paga el plan de otra web: esta tiene el precio de web adicional
+    private boolean additionalSite(Contract contract) {
+        return siteRepository.countOtherPaidSites(clientId(contract), contract.getId()) > 0;
+    }
+
+    private MetricsResponseDTO.Access access(MetricsSite site, boolean additionalSite) {
         MetricsPlan plan = site == null ? MetricsPlan.NONE : site.getPlan();
         LocalDateTime trialEnds = site == null ? null : site.getTrialEndsAt();
         boolean trialActive = trialEnds != null && trialEnds.isAfter(now());
         // Sin plan, el panel se ve mientras la prueba no empieza (solo datos de prueba) o mientras dura
         boolean locked = site != null && plan == MetricsPlan.NONE && trialEnds != null && !trialActive;
         return new MetricsResponseDTO.Access(plan, trialEnds, trialActive, locked,
+                MetricsPlan.BASIC.priceFor(additionalSite), MetricsPlan.PRO.priceFor(additionalSite), additionalSite,
                 MetricsPlan.BASIC.monthlyPrice(), MetricsPlan.PRO.monthlyPrice());
     }
 

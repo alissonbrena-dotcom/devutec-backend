@@ -35,8 +35,14 @@ public record MetricsResponseDTO(
             LocalDateTime trialEndsAt,
             boolean trialActive,
             boolean locked,
+            // Lo que pagaría esta web por mes (con descuento si es una web adicional)
             BigDecimal basicPrice,
-            BigDecimal proPrice
+            BigDecimal proPrice,
+            // El cliente ya paga el plan de otra web: esta tiene ~25 % de descuento
+            boolean additionalSiteDiscount,
+            // Precios normales, para mostrarlos tachados cuando hay descuento
+            BigDecimal regularBasicPrice,
+            BigDecimal regularProPrice
     ) {
     }
 

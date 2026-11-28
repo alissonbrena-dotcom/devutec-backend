@@ -362,6 +362,26 @@ class MetricsServiceTest {
     }
 
     @Test
+    void startSubscription_segundaWebConPlan_cobraElPrecioDeWebAdicional() {
+        when(currentUserService.getCurrentUser()).thenReturn(client);
+        MetricsSite site = site();
+        site.setTrialEndsAt(NOW.minusDays(1));
+        when(siteRepository.findByContractId(5L)).thenReturn(Optional.of(site));
+        when(siteRepository.countOtherPaidSites(any(), eq(5L))).thenReturn(1L);
+        when(stripe.createCheckout(eq(5L), eq(MetricsPlan.BASIC), eq(new java.math.BigDecimal("14.00")), any(), isNull(), any(), any()))
+                .thenReturn(new MetricsStripeGateway.SubscriptionSession("cs_3", "https://checkout.stripe.com/z", "open", null, "5", "BASIC"));
+
+        assertEquals("cs_3", service.startSubscription(5L, MetricsPlan.BASIC).sessionId());
+    }
+
+    @Test
+    void preciosDeWebAdicional_sonUnos25PorcientoMenos() {
+        assertEquals(new java.math.BigDecimal("19.00"), MetricsPlan.BASIC.priceFor(false));
+        assertEquals(new java.math.BigDecimal("14.00"), MetricsPlan.BASIC.priceFor(true));
+        assertEquals(new java.math.BigDecimal("29.00"), MetricsPlan.PRO.priceFor(true));
+    }
+
+    @Test
     void startSubscription_elFreelancer_noPuede() {
         when(currentUserService.getCurrentUser()).thenReturn(freelancer);
 
